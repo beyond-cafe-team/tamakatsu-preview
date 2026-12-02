@@ -25,6 +25,10 @@ SESSION_AGE = 8 * 3600
 INVITE_AGE = 7 * 86400
 EMAIL = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
 TYPE = re.compile(r"[AD][CS][TI][GP]")
+PUBLIC_PROFILE_FIELDS = (
+    "id", "name", "type", "grade", "university", "catch", "theme", "bio", "style",
+    "features", "topics", "recommend",
+)
 ADMIN_FILES = {"style.css", "app.js", "students.js", "photos/placeholder.svg"}
 
 
@@ -186,10 +190,27 @@ def create_app(settings=None):
     def asset(filename):
         return send_from_directory(ROOT / "assets", filename)
 
+    @app.get("/public/mentors")
+    def public_mentors():
+        with connect() as db:
+            profiles = get_data(db)["mentors"]
+        return jsonify(mentors=[public_profile(m) for m in profiles.values() if is_public(m)])
+
+    @app.get("/public/mentors/<mentor_id>/photo")
+    def public_photo(mentor_id):
+        with connect() as db:
+            mentor = mentor_for(get_data(db), mentor_id)
+            if not is_public(mentor):
+                abort(404)
+            row = db.execute("SELECT image FROM photo WHERE id=?", (mentor_id,)).fetchone()
+        if not row:
+            abort(404)
+        return Response(row[0], mimetype="image/webp")
+
     @app.get("/api/config")
     def config():
         return jsonify(mode="production", googleReady=ready,
-                       publicSite="https://beyond-cafe-team.github.io/tamakatsu-preview/")
+                       publicSite=origin + "/")
 
     @app.post("/auth/google")
     def start_login():
@@ -370,7 +391,7 @@ def create_app(settings=None):
                 action = "photo.update"
             elif not photo and method == "PUT":
                 check_version(body, mentor)
-                mentor.update(profile_values(body))
+                mentor.update(profile_values(body), published=True)
                 action = "profile.update"
             else:
                 abort(405)
@@ -417,6 +438,30 @@ def create_app(settings=None):
         abort(404)
 
     return app
+
+
+def is_public(mentor):
+    # Imported profiles already appear on the site; newly invited mentors publish on their first save.
+    return bool(mentor.get("no") or mentor.get("published"))
+
+
+def public_profile(mentor):
+    profile = {key: mentor[key] for key in PUBLIC_PROFILE_FIELDS if key in mentor}
+    if mentor["photo"] == f'/api/mentors/{mentor["id"]}/photo':
+        profile["photo"] = f'/public/mentors/{mentor["id"]}/photo?v={mentor["version"]}'
+    else:
+        profile["photo"] = mentor["photo"]
+    lists = {
+        "career": ("kind", "label"),
+        "plans": ("title", "text", "duration", "place"),
+        "samples": ("name", "stars", "date", "text"),
+    }
+    for key, fields in lists.items():
+        profile[key] = [
+            {field: item[field] for field in fields if field in item}
+            for item in mentor.get(key, [])
+        ]
+    return profile
 
 
 def student_view(student):

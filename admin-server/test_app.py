@@ -1,3 +1,4 @@
+import io
 import json
 import sqlite3
 import tempfile
@@ -7,6 +8,8 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 from authlib.integrations.flask_client.apps import FlaskOAuth2App
+
+from PIL import Image
 
 from app import create_app
 
@@ -122,3 +125,37 @@ class AuthenticationTests(unittest.TestCase):
         self.assertNotIn("seed.js", html)
         self.assertIn("form-action 'self' https://accounts.google.com", html)
         self.assertEqual(self.get(self.admin, "/mentor-admin/demo-api.js").status_code, 404)
+
+
+    def test_public_projection_and_new_profile_publication(self):
+        public = self.app.test_client()
+        path = "/public/mentors"
+        before = self.get(public, path).json["mentors"]
+        self.assertEqual(len(before), 18)
+        self.login_admin()
+        invite = self.write(self.admin, "/api/mentor-invites", {
+            "email": "mentor@gmail.com", "name": "公開確認",
+        }).json
+        token = urlsplit(invite["url"]).fragment.split("=", 1)[1]
+        mid = invite["id"]
+        client = self.app.test_client()
+        self.assertEqual(self.sign_in(client, "mentor@gmail.com", invite=token), "/mentor-admin/")
+        self.assertEqual(self.get(public, path).json["mentors"], before)
+        profile = next(m for m in self.get(client, "/api/mentors").json["mentors"] if m["id"] == mid)
+        self.assertEqual(self.write(client, f"/api/mentors/{mid}", profile, "PUT").status_code, 200)
+        photo = io.BytesIO()
+        Image.new("RGB", (20, 20), "#6688ff").save(photo, "PNG")
+        photo.seek(0)
+        upload = client.post(f"/api/mentors/{mid}/photo", data={"photo": (photo, "profile.png")},
+                             base_url=ORIGIN, headers={"Origin": ORIGIN,
+                                                       "X-CSRF-Token": self.get(client, "/api/me").json["csrf"]})
+        self.assertEqual(upload.status_code, 200)
+        entries = self.get(public, path).json["mentors"]
+        published = next(m for m in entries if m["id"] == mid)
+        self.assertEqual(published["name"], "公開確認")
+        self.assertNotIn("ownerEmail", published)
+        self.assertNotIn("canEdit", published)
+        self.assertNotIn("version", published)
+        self.assertNotIn("mentor@gmail.com", json.dumps(entries))
+        self.assertEqual(self.get(public, published["photo"]).mimetype, "image/webp")
+        self.assertEqual(self.get(public, f"/api/mentors/{mid}/photo").status_code, 401)

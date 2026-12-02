@@ -212,7 +212,7 @@ function renderEditor(){
        ${field('style','相談の進め方',m.style,2000,true)}
      </section>
      <div id="profile-error" class="form-error" role="alert" hidden></div>
-     <div class="save-bar"><p>${demo()?'このブラウザーのデモに保存します。':'管理画面に保存します。'}</p><button class="button primary" type="submit">${icon('check')}変更を保存</button></div>
+     <div class="save-bar"><p>${demo()?'このブラウザーのデモに保存します。':'保存したプロフィールは公開サイトのメンター一覧に反映されます。'}</p><button class="button primary" type="submit">${icon('check')}変更を保存</button></div>
    </form>
    <aside class="panel preview-panel profile-preview" aria-label="公開画面のプレビュー">
      <h2>一覧カードのプレビュー</h2>
@@ -309,7 +309,7 @@ function renderActivity(){
 }
 function renderConnection(){
  if(!demo()){
-   content().innerHTML=heading('CONNECT YOUR SITE','サイト接続','Googleログインと公開サイトの接続状況')+`<section class="panel"><h2>Googleログイン</h2><p>${state.config.googleReady?'接続設定済み':'接続設定待ち'}</p><h2>公開プロフィールとレビュー</h2><p>公開サイトとの同期は未接続です。管理画面の編集内容は管理サーバーに保存されます。</p></section>`;
+   content().innerHTML=heading('CONNECT YOUR SITE','サイト接続','Googleログインと公開サイトの接続状況')+`<section class="panel"><h2>Googleログイン</h2><p>${state.config.googleReady?'接続設定済み':'接続設定待ち'}</p><h2>公開プロフィール</h2><p>公開サイトは管理サーバーのプロフィールを読み込みます。診断結果・面談申込とレビューの取り込みは未接続です。</p></section>`;
    return;
  }
  content().innerHTML=heading('CONNECT YOUR SITE','サイト接続','管理画面と公開サイトをつなぐための情報です。')+`<div class="connection-grid"><section class="panel"><h2>現在の状態</h2><p class="connection-state">公開サイト側の接続作業はまだ行っていません。管理画面で保存しても、現在の公開サイトは変わりません。</p><p class="mentor-theme">対象サイト</p><a class="button small" href="${esc(state.config.publicSite)}" target="_blank" rel="noopener noreferrer">${icon('external')}タマ活の公開サイトを開く</a></section><section class="panel"><h2>プロフィールの公開API</h2><p class="mentor-theme">保存されたプロフィールを、公開サイト向けの形式で取得できます。写真URLも含まれます。</p><code class="connection-url">API_BASE_URL/public/mentors</code><h2>レビューの公開API</h2><p class="mentor-theme">非公開のレビューとデモデータは返しません。</p><code class="connection-url">API_BASE_URL/public/reviews</code><div class="info-note">${icon('info')}<span>以下は将来接続するAPIのパス例です。公開デモにAPIサーバーはありません。本番接続時にサーバーURLへ置き換えます。既存スプレッドシートのレビュー移行・新規投稿先の接続は別途必要です。</span></div></section><section class="panel"><h2>Googleログイン</h2><p class="connection-state">${state.config.googleReady?'接続設定あり（実際のGoogleログインでの確認が必要です）':'接続設定待ち：Google OAuthクライアントID・シークレット・公開URLが必要です。'}</p><p class="mentor-theme">確認用管理者：admin@example.test<br>設定方法は同梱のREADME.mdに記載しています。</p></section></div>`;
