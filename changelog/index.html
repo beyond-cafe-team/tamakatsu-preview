@@ -16,6 +16,9 @@ dt{font-weight:700;color:var(--violet);font-size:14px}dd{margin:0;font-size:15px
 table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 14px}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:rgba(128,100,175,.12);font-size:13px}.note{font-size:14px;color:var(--sub);margin:8px 0 0}.ok{font-weight:800;color:#2a8a5c}.back{display:inline-block;margin-top:8px;color:var(--violet);font-weight:700}
 </style></head><body><main>
 <h1>タマ活 更新履歴</h1><p class="lead">何を・どこを・どう直したかを、直す前と直した後の画面つきでまとめています。新しい更新ほど上です。</p>
+<section class="entry"><p class="date">2026-12-08</p><h2>メンター管理画面を、さくらのサーバー（PHP）で動く形に作り直しました</h2>
+<p class="intro">管理画面で保存した内容が、公開サイトのメンター一覧に反映される仕組みを、追加費用のかからないさくら共用サーバーで動かせる形にしました。まだ公開はしていません（サーバー側の準備と動作確認のあとに切り替えます）。</p>
+<article class="item"><h3>仕組み</h3><dl><div><dt>どこを</dt><dd>メンター管理画面（mentor-admin）と、公開サイトのメンター一覧の読み込み元</dd></div><div><dt>どう直した</dt><dd>PHPだけで動くログイン（Googleアカウント）、プロフィールの保存、ログイン許可メールの管理、公開用API（/public/mentors）を追加しました。保存先は公開フォルダの外です。</dd></div><div><dt>やめたこと</dt><dd>「担当学生の管理」を削除しました。学生の個人情報は管理画面・サーバーでは持たず、やりとりは公式LINEの中だけにします。</dd></div><div><dt>変えていない</dt><dd>公開サイトの見た目、診断の採点・設問。公開APIが使えないときは、これまでどおり同梱のメンターデータで表示します。</dd></div></dl></article></section>
 <section class="entry"><p class="date">2026-11-20</p><h2>公開ページの下部から管理画面入口を削除</h2>
 <article class="item"><p>ワレタマのフッターに表示していた「メンター・運営向け 管理画面入口」を削除しました。フッターには引き続き「Produced by BEYOND CAFE」を表示します。</p>
 <div class="ba"><figure><figcaption class="b">直す前</figcaption><img src="img/2026-11-20-admin-footer-before.webp" alt="管理画面入口があるフッター" loading="lazy"></figure><figure><figcaption class="a">直した後</figcaption><img src="img/2026-11-20-admin-footer-after.webp" alt="管理画面入口を削除したフッター" loading="lazy"></figure></div></article></section>

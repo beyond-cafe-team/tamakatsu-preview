@@ -187,3 +187,5 @@ body {
   .login-characters { max-width: 235px; margin-top: 0; }
   .login-main { padding: 20px; }
 }
+
+.google-signin{margin:24px 0 15px;min-height:44px}

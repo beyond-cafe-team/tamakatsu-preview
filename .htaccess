@@ -1,0 +1,4 @@
+# タマ活（さくら共用サーバー）— 公開プロフィールAPIの入口。
+# 公開サイトの fetch('public/mentors') を PHP に渡します。
+RewriteEngine On
+RewriteRule ^public/mentors$ public/mentors.php [L]
