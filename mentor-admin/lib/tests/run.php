@@ -253,6 +253,25 @@ check('データファイルがリポジトリ内に無い', !file_exists($root 
 $tracked = (string) shell_exec('cd ' . escapeshellarg($root) . ' && git ls-files | grep -E "(^|/)(mentors|accounts)\\.json$|audit\\.log$"');
 check('git に追跡されるデータファイルが無い', trim($tracked) === '');
 
+echo "[一括取り込み]\n";
+$sheet = json_decode(is_file((string) getenv('IMPORT_JSON')) ? (string) file_get_contents((string) getenv('IMPORT_JSON')) : '', true) ?: ['mentors' => [['id' => 'mentor-s01', 'name' => 'テスト取込', 'type' => '', 'grade' => '27', 'university' => '', 'catch' => '', 'theme' => '', 'bio' => '', 'style' => '', 'features' => [], 'topics' => [], 'recommend' => [], 'career' => [], 'plans' => []]]];
+$before = count($anon->call('GET', '/public/mentors')['json']['mentors']);
+$admin->login($adminTok());
+$r = $mentorA->call('POST', '/mentor-admin/api/import.php', $sheet);
+check('メンター本人は取り込めない（403）', $r['status'] === 403, $r['raw']);
+$r = $anon->call('POST', '/mentor-admin/api/import.php', $sheet);
+check('未ログインは取り込めない', in_array($r['status'], [401, 403], true));
+$r = $admin->call('POST', '/mentor-admin/api/import.php', $sheet);
+check('運営は取り込める', $r['status'] === 200 && $r['json']['created'] === count($sheet['mentors']), $r['raw']);
+$after = $anon->call('GET', '/public/mentors')['json']['mentors'];
+check('取り込んだ人が公開APIに出る（既存は残る）', count($after) === $before + count($sheet['mentors']));
+check('公開APIにメールアドレスが出ない', strpos(json_encode($after), '@') === false);
+$r = $admin->call('POST', '/mentor-admin/api/import.php', $sheet);
+check('もう一度取り込むと上書き（増えない）', $r['status'] === 200 && $r['json']['created'] === 0 && $r['json']['updated'] === count($sheet['mentors']), $r['raw']);
+$bad = $sheet; $bad['mentors'][0]['type'] = 'ZZZZ';
+$r = $admin->call('POST', '/mentor-admin/api/import.php', $bad);
+check('不正な診断タイプは取り込めない', $r['status'] === 400);
+
 echo "[データ置き場が無いとき]\n";
 $gone = $data . '-gone';
 rename($data, $gone);

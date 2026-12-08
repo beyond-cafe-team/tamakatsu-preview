@@ -89,7 +89,7 @@ function publicCardPreview(profile,photo){
    <div class="public-card-identity">
      <img class="public-card-photo" src="${esc(photo)}" alt="">
      <div><h3>${esc(profile.name||'表示名')}</h3><p>${esc([profile.grade&&profile.grade+'卒',profile.type].filter(Boolean).join('・'))}</p></div>
-     <img class="public-card-character" src="../assets/result-cast/${esc(profile.type)}.webp" alt="">
+     ${profile.type?`<img class="public-card-character" src="../assets/result-cast/${esc(profile.type)}.webp" alt="">`:''}
    </div>
    ${first?`<p class="public-card-plan">${esc(first.title)}</p>`:''}
    ${profileChips(topics)}
@@ -111,14 +111,17 @@ function profileDetailsPreview(profile){
 }
 function renderProfiles(){
  if(state.editing)return renderEditor();
- content().innerHTML=heading('YOUR MENTOR TEAM','メンタープロフィール','紐づけた本人だけが編集でき、ほかのプロフィールは閲覧できます。',isAdmin()?`<button class="button primary" id="add-mentor">${icon('plus')}メンターを追加</button>`:'')+stats([['登録メンター',state.mentors.length,'名','people'],['あなたが編集できる',state.mentors.filter(canEdit).length,'名','edit',true]])+`<div class="section-bar"><h2>メンター一覧<small>${state.mentors.length}名</small></h2>${isAdmin()?'<input class="search" id="mentor-search" type="search" placeholder="メンター名で検索" aria-label="メンター名で検索">':''}</div><div class="mentor-grid" id="mentor-cards"></div><div class="info-note">${icon('info')}<span>プロフィールの内容は、本人に確認した情報を入力してください。保存すると公開サイトのメンター一覧に反映されます（反映まで最大1分ほどかかることがあります）。</span></div>`;
+ content().innerHTML=heading('YOUR MENTOR TEAM','メンタープロフィール','紐づけた本人だけが編集でき、ほかのプロフィールは閲覧できます。',isAdmin()?`<button class="button" id="import-mentors">${icon('plus')}ファイルから取り込む</button> <input type="file" id="import-file" accept="application/json,.json" hidden><button class="button primary" id="add-mentor">${icon('plus')}メンターを追加</button>`:'')+stats([['登録メンター',state.mentors.length,'名','people'],['あなたが編集できる',state.mentors.filter(canEdit).length,'名','edit',true]])+`<div class="section-bar"><h2>メンター一覧<small>${state.mentors.length}名</small></h2>${isAdmin()?'<input class="search" id="mentor-search" type="search" placeholder="メンター名で検索" aria-label="メンター名で検索">':''}</div><div class="mentor-grid" id="mentor-cards"></div><div class="info-note">${icon('info')}<span>プロフィールの内容は、本人に確認した情報を入力してください。保存すると公開サイトのメンター一覧に反映されます（反映まで最大1分ほどかかることがあります）。</span></div>`;
  document.querySelector('#add-mentor')?.addEventListener('click',openNewMentor);
+ const importButton=document.querySelector('#import-mentors'),importFile=document.querySelector('#import-file');
+ importButton?.addEventListener('click',()=>importFile.click());
+ importFile?.addEventListener('change',async()=>{const file=importFile.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.mentors))throw new Error('取り込み用のファイルではありません。');if(!confirm(data.mentors.length+'名を取り込みます（同じ番号の人は上書きされ、それ以外のメンターは変わりません）。よろしいですか？'))return;const r=await api('api/import.php',{method:'POST',body:{mentors:data.mentors}});await refresh();renderProfiles();toast(r.created+'名を追加、'+r.updated+'名を更新しました。')}catch(err){toast(err.message||'取り込めませんでした。')}finally{importFile.value=''}});
  renderMentorCards();
  content().querySelector('#mentor-search')?.addEventListener('input',e=>{state.search=e.target.value;renderMentorCards()});
 }
 function renderMentorCards(){
  const mentors=state.mentors.filter(m=>m.name.toLowerCase().includes(state.search.toLowerCase()));
- document.querySelector('#mentor-cards').innerHTML=mentors.map(m=>`<article class="mentor-card"><div class="mentor-card-header"><img class="mentor-photo" src="${esc(photoSrc(m))}" alt="${esc(m.name)}"><div><h2 class="mentor-name">${esc(m.name)}</h2>${m.grade?`<span class="pill">${esc(m.grade)}卒</span>`:''}<span class="pill type">${esc(m.type)}</span>${m.published===false?'<span class="pill muted">未公開</span>':''}</div><img class="mentor-card-character" src="../assets/result-cast/${esc(m.type)}.webp" loading="lazy" width="560" height="700" alt=""></div>${profileChips(profileTags(m))}<p class="mentor-copy">${esc(m.catch)}</p><p class="mentor-theme">${esc(m.theme)}</p><div class="tags">${m.features.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div><div class="card-meta"><span></span><span>${canEdit(m)?'あなたが編集できます':'閲覧のみ'}</span></div><div class="card-footer"><span>${esc(m.id.toUpperCase())}</span><button class="text-button" data-edit="${esc(m.id)}">${canEdit(m)?'プロフィールを編集':'詳細を見る'} ${icon('arrow')}</button></div></article>`).join('')||empty('メンターが見つかりません','検索条件を変えてお試しください。');
+ document.querySelector('#mentor-cards').innerHTML=mentors.map(m=>`<article class="mentor-card"><div class="mentor-card-header"><img class="mentor-photo" src="${esc(photoSrc(m))}" alt="${esc(m.name)}"><div><h2 class="mentor-name">${esc(m.name)}</h2>${m.grade?`<span class="pill">${esc(m.grade)}卒</span>`:''}${m.type?`<span class="pill type">${esc(m.type)}</span>`:''}${m.published===false?'<span class="pill muted">未公開</span>':''}</div>${m.type?`<img class="mentor-card-character" src="../assets/result-cast/${esc(m.type)}.webp" loading="lazy" width="560" height="700" alt="">`:''}</div>${profileChips(profileTags(m))}<p class="mentor-copy">${esc(m.catch)}</p><p class="mentor-theme">${esc(m.theme)}</p><div class="tags">${m.features.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div><div class="card-meta"><span></span><span>${canEdit(m)?'あなたが編集できます':'閲覧のみ'}</span></div><div class="card-footer"><span>${esc(m.id.toUpperCase())}</span><button class="text-button" data-edit="${esc(m.id)}">${canEdit(m)?'プロフィールを編集':'詳細を見る'} ${icon('arrow')}</button></div></article>`).join('')||empty('メンターが見つかりません','検索条件を変えてお試しください。');
  document.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>{state.editing=b.dataset.edit;renderEditor();window.scrollTo(0,0)}));
 }
 function ownerPanel(m){
@@ -154,7 +157,7 @@ function renderEditor(){
        ${field('name','表示名',m.name,40)}
        <div class="field-row">
          <label class="field"><span>卒業年度</span><select name="grade"><option value="">未設定</option>${['27','28','29'].map(year=>`<option value="${year}" ${grade===year?'selected':''}>${year}卒</option>`).join('')}</select></label>
-         <label class="field"><span>診断タイプ</span><select name="type">${types.map(type=>`<option ${m.type===type?'selected':''}>${type}</option>`).join('')}</select></label>
+         <label class="field"><span>診断タイプ</span><select name="type"><option value="" ${m.type?'':'selected'}>未設定</option>${types.map(type=>`<option ${m.type===type?'selected':''}>${type}</option>`).join('')}</select></label>
        </div>
        <div class="field-row">
          ${field('industries','業種',careerLabels('industry'),300,false,'複数ある場合は「、」で区切ります。')}
@@ -174,7 +177,7 @@ function renderEditor(){
          const key='plan'+i+'_';
          return `<fieldset class="plan-slot"><legend>プラン${i+1}</legend>
            ${field(key+'title','タイトル',plan.title,50)}
-           ${field(key+'text','面談内容',plan.text,200,true)}
+           ${field(key+'text','面談内容',plan.text,1500,true)}
            <div class="field-row">
              ${field(key+'duration','時間',plan.duration,20,false,'例：30分')}
              ${field(key+'place','場所',plan.place,40,false,'空欄の場合はオンライン')}

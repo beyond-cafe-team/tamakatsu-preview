@@ -66,9 +66,9 @@ function profile_values(array $body): array
     foreach ($limits as $key => $limit) {
         $value[$key] = clean_text($body[$key] ?? '', $limit, $key === 'name');
     }
-    $value['type'] = clean_text($body['type'] ?? '', 4, true);
+    $value['type'] = clean_text($body['type'] ?? '', 4); // 空 = 診断タイプ未設定（キャラクターは出さない）
     $value['grade'] = clean_text($body['grade'] ?? '', 2);
-    if (!preg_match(TYPE_PATTERN, $value['type']) || !in_array($value['grade'], ['', '27', '28', '29'], true)) {
+    if (($value['type'] !== '' && !preg_match(TYPE_PATTERN, $value['type'])) || !in_array($value['grade'], ['', '27', '28', '29'], true)) {
         fail('診断タイプと卒業年度を確認してください。');
     }
     foreach ([['features', 3, 40], ['topics', 12, 60], ['recommend', 8, 200]] as [$key, $count, $limit]) {
@@ -101,7 +101,7 @@ function profile_values(array $body): array
         $place = clean_text($plan['place'] ?? '', 40);
         $value['plans'][] = [
             'title' => clean_text($plan['title'] ?? '', 50, true),
-            'text' => clean_text($plan['text'] ?? '', 200),
+            'text' => clean_text($plan['text'] ?? '', 1500),
             'duration' => clean_text($plan['duration'] ?? '', 20),
             'place' => $place === '' ? 'オンライン' : $place,
             'image' => clean_plan_image($plan['image'] ?? ''),
