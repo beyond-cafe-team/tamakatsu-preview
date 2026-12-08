@@ -9,7 +9,7 @@ define('DATA_DIR', getenv('TAMA_DATA_DIR') ?: '/home/beyondcafe/tamakatsu-data')
 
 // Google Cloud の OAuth クライアントID（ウェブアプリケーション）。公開情報なのでここに書いてかまいません。
 // サーバー担当から共有されたら、下の空欄に貼り付けてください。例: 1234567890-abc.apps.googleusercontent.com
-define('GOOGLE_CLIENT_ID', getenv('TAMA_GOOGLE_CLIENT_ID') ?: '');
+define('GOOGLE_CLIENT_ID', getenv('TAMA_GOOGLE_CLIENT_ID') ?: '1035667141068-qgcne4les5c2upkiknb5rcfgkrvdbe08.apps.googleusercontent.com');
 
 // 運営管理者として扱う Google Workspace のドメイン
 define('ADMIN_DOMAIN', 'beyond-cafe.com');
