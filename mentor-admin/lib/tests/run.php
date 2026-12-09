@@ -268,6 +268,13 @@ check('取り込んだ人が公開APIに出る（既存は残る）', count($aft
 check('公開APIにメールアドレスが出ない', strpos(json_encode($after), '@') === false);
 $r = $admin->call('POST', '/mentor-admin/api/import.php', $sheet);
 check('もう一度取り込むと上書き（増えない）', $r['status'] === 200 && $r['json']['created'] === 0 && $r['json']['updated'] === count($sheet['mentors']), $r['raw']);
+$withPhoto = $sheet; $withPhoto['mentors'][0]['photo'] = 'assets/mentors/mentor-01.webp';
+$r = $admin->call('POST', '/mentor-admin/api/import.php', $withPhoto);
+check('取り込みで写真も指定できる', $r['status'] === 200, $r['raw']);
+check('指定した写真が公開APIに出る', in_array('assets/mentors/mentor-01.webp', array_column($anon->call('GET', '/public/mentors')['json']['mentors'], 'photo'), true));
+$withPhoto['mentors'][0]['photo'] = 'assets/mentors/not-exist.jpg';
+$r = $admin->call('POST', '/mentor-admin/api/import.php', $withPhoto);
+check('存在しない写真は取り込めない', $r['status'] === 400);
 $bad = $sheet; $bad['mentors'][0]['type'] = 'ZZZZ';
 $r = $admin->call('POST', '/mentor-admin/api/import.php', $bad);
 check('不正な診断タイプは取り込めない', $r['status'] === 400);
