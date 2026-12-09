@@ -152,7 +152,7 @@ function renderEditor(){
        <h2>一覧カード</h2>
        <div class="photo-edit">
          <img id="photo-preview" src="${esc(photoSrc(m))}" alt="現在のプロフィール写真">
-         <div><label class="field-label" for="photo-select">プロフィール写真</label><select id="photo-select" name="photo">${photoOptions.map(p=>`<option value="${esc(p)}" ${p===m.photo?'selected':''}>${esc(p.replace(/^.*\//,''))}</option>`).join('')}</select><p>写真は、用意されているファイルから選びます。<br>新しい写真を使うときは、運営に画像を渡してください。</p></div>
+         <div><label class="field-label" for="photo-select">プロフィール写真</label><select id="photo-select" name="photo">${photoOptions.map(p=>`<option value="${esc(p)}" ${p===m.photo?'selected':''}>${esc(p.replace(/^.*\//,''))}</option>`).join('')}</select><p>用意されているファイルから選ぶか、新しい写真をアップロードしてください。<br>アップロードすると、すぐに公開サイトへ反映されます（縦長の写真がきれいに出ます）。</p>${editable?'<button class="button small" type="button" id="photo-upload-button">写真をアップロード</button><input type="file" id="photo-upload" accept="image/jpeg,image/png,image/webp" hidden>':''}</div>
        </div>
        ${field('name','表示名',m.name,40)}
        <div class="field-row">
@@ -239,6 +239,26 @@ function renderEditor(){
  }
  preview();
  if(!editable){form.querySelectorAll('input,select,textarea').forEach(el=>el.disabled=true);form.querySelector('.save-bar').innerHTML='<p>このプロフィールは閲覧のみです。</p>';document.querySelector('#back-profiles').addEventListener('click',()=>go('profiles'));return}
+ const photoButton=form.querySelector('#photo-upload-button'),photoFile=form.querySelector('#photo-upload');
+ photoButton?.addEventListener('click',()=>photoFile.click());
+ photoFile?.addEventListener('change',async()=>{
+   const file=photoFile.files[0];if(!file)return;
+   photoButton.disabled=true;
+   try{
+     const bitmap=await createImageBitmap(file);
+     const scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));
+     const canvas=document.createElement('canvas');canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
+     canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+     let quality=.88,image=canvas.toDataURL('image/jpeg',quality);
+     while(image.length>900000&&quality>.4){quality-=.12;image=canvas.toDataURL('image/jpeg',quality)}
+     const result=await api('api/photo.php',{method:'POST',body:{mentor_id:m.id,image}});
+     m.photo=result.photo;m.version=result.version;
+     const select=form.querySelector('#photo-select');select.insertAdjacentHTML('afterbegin',`<option value="${esc(m.photo)}" selected>アップロードした写真</option>`);select.value=m.photo;
+     form.querySelector('#photo-preview').src='../'+m.photo;preview();
+     toast('写真を更新しました。公開サイトには1分ほどで反映されます。');
+   }catch(err){toast(err.message||'写真を読み込めませんでした。別の画像でお試しください。',true)}
+   finally{photoButton.disabled=false;photoFile.value=''}
+ });
  form.addEventListener('input',e=>{
    if(e.target.id==='photo-select')form.querySelector('#photo-preview').src='../'+e.target.value;
    for(const slot of form.querySelectorAll('.plan-slot')){

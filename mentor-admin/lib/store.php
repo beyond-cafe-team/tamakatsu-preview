@@ -176,3 +176,16 @@ function mentor_view(array $mentor, array $user, array $accounts): array
     unset($view['no']);
     return $view;
 }
+
+// ---- アップロードされた写真 -------------------------------------------------
+// 写真は公開フォルダの外（データ置き場の photos/）に保存し、public/photo.php から配信する。
+
+function uploaded_photo_path(string $id): string
+{
+    return data_path('photos/' . $id . '.jpg');
+}
+
+function uploaded_photo_url(string $id): string
+{
+    return 'public/photo.php?id=' . $id . '&v=' . time();
+}

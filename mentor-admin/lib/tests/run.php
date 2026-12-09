@@ -272,6 +272,27 @@ $bad = $sheet; $bad['mentors'][0]['type'] = 'ZZZZ';
 $r = $admin->call('POST', '/mentor-admin/api/import.php', $bad);
 check('不正な診断タイプは取り込めない', $r['status'] === 400);
 
+echo "[写真アップロード]\n";
+$gd = imagecreatetruecolor(300, 400);
+ob_start(); imagejpeg($gd, null, 80); $jpeg = 'data:image/jpeg;base64,' . base64_encode((string) ob_get_clean());
+$pm = $admin->call('GET', '/mentor-admin/api/mentors.php')['json']['mentors'][0]['id'];
+$r = $admin->call('POST', '/mentor-admin/api/photo.php', ['mentor_id' => $pm, 'image' => $jpeg]);
+check('運営は写真をアップロードできる', $r['status'] === 200 && str_starts_with($r['json']['photo'], 'public/photo.php?id=' . $pm), $r['raw']);
+$r2 = $anon->call('GET', '/public/photo.php?id=' . $pm);
+check('公開URLで写真が返る（JPEG）', $r2['status'] === 200 && str_contains($r2['head'], 'image/jpeg') && strlen($r2['raw']) > 100);
+check('公開APIの photo が更新される', in_array(true, array_map(fn($x) => $x['id'] === $pm && str_starts_with($x['photo'], 'public/photo.php'), $anon->call('GET', '/public/mentors')['json']['mentors']), true));
+$r = $admin->call('POST', '/mentor-admin/api/photo.php', ['mentor_id' => $pm, 'image' => 'data:image/png;base64,AAAA']);
+check('JPEG以外は拒否', $r['status'] === 400);
+$r = $admin->call('POST', '/mentor-admin/api/photo.php', ['mentor_id' => $pm, 'image' => 'data:image/jpeg;base64,' . base64_encode('<?php echo 1;')]);
+check('画像でないデータは拒否', $r['status'] === 400);
+$r = $anon->call('GET', '/public/photo.php?id=../mentors');
+check('パス指定は404', $r['status'] === 404);
+$mentorA->login(token(['email' => 'newbie@gmail.com', 'sub' => 'sub-newbie']));
+$r = $mentorA->call('POST', '/mentor-admin/api/photo.php', ['mentor_id' => $pm, 'image' => $jpeg]);
+check('他人のプロフィールの写真は変えられない', $r['status'] === 403, $r['raw']);
+$r = $anon->call('POST', '/mentor-admin/api/photo.php', ['mentor_id' => $pm, 'image' => $jpeg]);
+check('未ログインはアップロードできない', in_array($r['status'], [401, 403], true));
+
 echo "[データ置き場が無いとき]\n";
 $gone = $data . '-gone';
 rename($data, $gone);
