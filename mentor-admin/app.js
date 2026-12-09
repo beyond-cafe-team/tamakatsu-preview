@@ -203,8 +203,9 @@ function renderEditor(){
      <div id="live-preview"></div>
      <details class="profile-preview-details"><summary>プロフィール詳細のプレビュー</summary><div id="live-details"></div></details>
    </aside>
- </div>`+ownerPanel(m);
+ </div>`+ownerPanel(m)+(isAdmin()?`<section class="panel danger-panel"><h2>メンターの削除</h2><p class="mentor-theme">このメンターを公開サイトとこの管理画面から削除します。元に戻せません。</p><button class="button danger" type="button" id="delete-mentor">このメンターを削除</button></section>`:'');
  wireOwner(m);
+ document.querySelector('#delete-mentor')?.addEventListener('click',async()=>{if(!confirm('「'+m.name+'」を削除します。公開サイトからも消え、元に戻せません。よろしいですか？'))return;try{await api('api/mentors.php?id='+encodeURIComponent(m.id),{method:'DELETE'});state.dirty=false;state.editing=null;await refresh();render();toast('「'+m.name+'」を削除しました。公開サイトには1分ほどで反映されます。')}catch(err){toast(err.message||'削除できませんでした。',true)}});
  const form=document.querySelector('#profile-form');
  const clearedPlans=new Set();
  form.querySelectorAll('.clear-plan').forEach((button,i)=>button.addEventListener('click',()=>{

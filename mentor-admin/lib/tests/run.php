@@ -300,6 +300,20 @@ check('他人のプロフィールの写真は変えられない', $r['status'] 
 $r = $anon->call('POST', '/mentor-admin/api/photo.php', ['mentor_id' => $pm, 'image' => $jpeg]);
 check('未ログインはアップロードできない', in_array($r['status'], [401, 403], true));
 
+echo "[メンター削除]\n";
+$admin->login($adminTok());
+$r = $admin->call('POST', '/mentor-admin/api/mentors.php', ['name' => '削除テスト', 'ownerEmail' => 'delme@gmail.com']);
+$delId = $r['json']['id'];
+$r = $mentorA->call('DELETE', '/mentor-admin/api/mentors.php?id=' . $delId);
+check('メンター本人は削除できない', in_array($r['status'], [401, 403], true), $r['raw']);
+$r = $admin->call('DELETE', '/mentor-admin/api/mentors.php?id=' . $delId);
+check('運営は削除できる', $r['status'] === 200 && $r['json']['deleted'] === $delId, $r['raw']);
+check('一覧から消える', !in_array($delId, array_column($admin->call('GET', '/mentor-admin/api/mentors.php')['json']['mentors'], 'id'), true));
+$acc = array_values(array_filter($admin->call('GET', '/mentor-admin/api/accounts.php')['json']['accounts'], fn($a) => $a['email'] === 'delme@gmail.com'));
+check('紐づけだけ外れ、アカウントは残る', count($acc) === 1 && empty($acc[0]['mentor_id']));
+$r = $admin->call('DELETE', '/mentor-admin/api/mentors.php?id=' . $delId);
+check('存在しないIDは404', $r['status'] === 404);
+
 echo "[データ置き場が無いとき]\n";
 $gone = $data . '-gone';
 rename($data, $gone);

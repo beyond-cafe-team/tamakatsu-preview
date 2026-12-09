@@ -189,3 +189,4 @@ body {
 }
 
 .google-signin{margin:24px 0 15px;min-height:44px}
+.button.danger{background:#fff;color:#a64d30;border-color:#e7c3b5}.button.danger:hover:not(:disabled){background:#fff0e8}.danger-panel{border-color:#f2d7c7}

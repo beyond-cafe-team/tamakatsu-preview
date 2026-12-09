@@ -1,6 +1,7 @@
 <?php
 // GET  プロフィール一覧（ログイン中の全員が閲覧可）
 // POST メンターを追加（運営管理者のみ）  { name, ownerEmail }
+// DELETE メンターを削除（運営管理者のみ） ?id=mentor-xx
 // PUT  プロフィールを更新（運営管理者は全員分／メンター本人は自分の分だけ）  ?id=mentor-xx  { ...項目, version }
 declare(strict_types=1);
 require_once __DIR__ . '/../lib/store.php';
@@ -56,6 +57,39 @@ if ($method === 'POST') {
         return $id;
     });
     json_out(['id' => $id], 201);
+}
+
+if ($method === 'DELETE') {
+    $user = require_writer();
+    require_admin($user);
+    $id = $_GET['id'] ?? '';
+    if (!is_string($id) || !preg_match('/^mentor-[a-z0-9]+$/', $id)) {
+        fail('対象のプロフィールが見つかりません。', 404);
+    }
+    $name = with_lock(function () use ($id, $user): string {
+        $mentors = load_mentors();
+        $i = find_index($mentors, 'id', $id);
+        if ($i === null) {
+            fail('対象のプロフィールが見つかりません。', 404);
+        }
+        $name = (string) ($mentors[$i]['name'] ?? '');
+        array_splice($mentors, $i, 1);
+        // このメンターに紐づいていたアカウントは、紐づけだけ外す（ログイン許可は残る。閲覧のみになる）
+        $accounts = load_accounts();
+        foreach ($accounts as $k => $account) {
+            if (($account['mentor_id'] ?? null) === $id) {
+                $accounts[$k]['mentor_id'] = null;
+            }
+        }
+        write_json_file('mentors.json', 'mentors', $mentors);
+        write_json_file('accounts.json', 'accounts', $accounts);
+        if (is_file(uploaded_photo_path($id))) {
+            unlink(uploaded_photo_path($id));
+        }
+        audit($user['email'], 'mentor.delete', $id);
+        return $name;
+    });
+    json_out(['deleted' => $id, 'name' => $name]);
 }
 
 if ($method === 'PUT') {
