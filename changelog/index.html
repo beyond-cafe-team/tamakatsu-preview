@@ -16,6 +16,9 @@ dt{font-weight:700;color:var(--violet);font-size:14px}dd{margin:0;font-size:15px
 table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 14px}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:rgba(128,100,175,.12);font-size:13px}.note{font-size:14px;color:var(--sub);margin:8px 0 0}.ok{font-weight:800;color:#2a8a5c}.back{display:inline-block;margin-top:8px;color:var(--violet);font-weight:700}
 </style></head><body><main>
 <h1>タマ活 更新履歴</h1><p class="lead">何を・どこを・どう直したかを、直す前と直した後の画面つきでまとめています。新しい更新ほど上です。</p>
+<section class="entry"><p class="date">2026-12-09</p><h2>診断結果の続きを見る「合言葉」をなくしました</h2>
+<p class="intro">公式LINEを追加したあとに入力していた合言葉をやめ、ボタンを押すだけで続きが見えるようにしました。</p>
+<article class="item"><dl><div><dt>どこを</dt><dd>診断結果の「公式LINEを追加して続きを見る」の下の入力欄（設定は site-config.js の unlockWord）</dd></div><div><dt>どう直した</dt><dd>合言葉の入力欄を消しました。ボタンから公式LINEを開くと、続きが開きます。採点や設問は変えていません。</dd></div></dl></article></section>
 <section class="entry"><p class="date">2026-12-09</p><h2>管理画面から、メンターのプロフィール写真を変えられるようにしました</h2>
 <p class="intro">これまで写真の差し替えには、画像ファイルをリポジトリに入れる作業が必要でした。管理画面の「写真をアップロード」から、その場で変えられます。</p>
 <article class="item"><dl><div><dt>どこを</dt><dd>メンター管理画面のプロフィール編集（運営管理者は全員分、メンター本人は自分の分だけ）</dd></div><div><dt>どう直した</dt><dd>選んだ写真を自動で縮小して保存し、公開サイトに約1分で反映します。位置情報などの撮影データは取り除きます。写真はサーバーのデータ置き場に保存され、リポジトリには入りません。</dd></div></dl></article></section>
