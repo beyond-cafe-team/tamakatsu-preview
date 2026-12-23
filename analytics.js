@@ -6,6 +6,8 @@
   var cfg = window.TAMAKATSU_CONFIG || {};
   var id = String(cfg.gaMeasurementId || '').trim();
   window.tamaTrack = function () {};
+  // どの媒体のリンクから来たか（開いたときの utm_source）
+  try { window.tamaUtm = (new URL(location.href).searchParams.get('utm_source') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40); } catch (e) { window.tamaUtm = ''; }
   if (!/^G-[A-Z0-9]+$/.test(id)) return;
 
   function clean(url) {
